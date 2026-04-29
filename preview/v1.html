@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Project 108 — Cinematic Preview</title>
+<meta name="description" content="A cinematic preview of Project 108: 108 Jangchub Chortens, completed together in one day along the Mau Chhu, Gelephu Mindfulness City.">
+<meta name="theme-color" content="#3A1320">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Lora:ital,wght@0,400;0,500;1,400&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="preload" as="image" href="assets/landscape_mau_chhu.webp" type="image/webp">
+
+<style>
+:root{
+  --maroon:#4A1A2C;
+  --maroon-deep:#2A0F1A;
+  --maroon-deeper:#1A0710;
+  --cream:#F2E9D8;
+  --cream-light:#FAF6ED;
+  --gold:#C8A663;
+  --gold-bright:#D4B373;
+  --gold-faint:rgba(200,166,99,.32);
+  --ink:#2D1419;
+  --ink-soft:#5A3640;
+
+  --font-display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --font-body:'Lora',Georgia,'Times New Roman',serif;
+  --font-utility:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{
+  scroll-behavior:smooth;
+  -webkit-text-size-adjust:100%;
+  background:var(--maroon-deeper);
+}
+body{
+  font-family:var(--font-body);
+  color:var(--cream);
+  background:var(--maroon-deeper);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  font-feature-settings:"kern","liga","onum";
+  overflow-x:hidden;
+}
+img,svg{display:block;max-width:100%;height:auto}
+a{color:inherit}
+
+/* ─────────────────────── Top status bar ─────────────────────── */
+.status{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:100;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem 1.5rem;
+  font-family:var(--font-utility);
+  font-size:.625rem;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.55);
+  pointer-events:none;
+  mix-blend-mode:difference;
+}
+.status .brand{color:var(--gold-bright)}
+.status .skip{
+  pointer-events:auto;
+  text-decoration:none;
+  color:rgba(242,233,216,.55);
+  border:1px solid rgba(242,233,216,.18);
+  padding:.45rem .8rem;
+  border-radius:999px;
+  transition:border-color .25s,color .25s;
+}
+.status .skip:hover{color:var(--gold-bright);border-color:var(--gold-bright)}
+
+/* Progress rail */
+.rail{
+  position:fixed;
+  left:0;right:0;
+  bottom:0;
+  height:2px;
+  background:rgba(242,233,216,.06);
+  z-index:99;
+}
+.rail__fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--gold-faint),var(--gold-bright));
+  width:0%;
+  transition:width .15s linear;
+}
+
+/* Scene caption (bottom-left) */
+.caption-bar{
+  position:fixed;
+  bottom:1.6rem;
+  left:1.5rem;
+  z-index:99;
+  font-family:var(--font-utility);
+  font-size:.625rem;
+  letter-spacing:.32em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.5);
+  pointer-events:none;
+}
+.caption-bar .num{color:var(--gold-bright);margin-right:.7rem}
+.caption-bar .lbl{transition:opacity .35s}
+
+/* Scroll hint */
+.scroll-hint{
+  position:fixed;
+  bottom:2.4rem;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:98;
+  font-family:var(--font-utility);
+  font-size:.625rem;
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.6);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.7rem;
+  transition:opacity .6s;
+  pointer-events:none;
+}
+.scroll-hint::after{
+  content:"";
+  width:1px;
+  height:36px;
+  background:linear-gradient(180deg,var(--gold-bright),transparent);
+  animation:dripDown 1.8s ease-in-out infinite;
+}
+@keyframes dripDown{
+  0%,100%{opacity:.2;transform:scaleY(.6)}
+  50%{opacity:1;transform:scaleY(1)}
+}
+body.scrolled .scroll-hint{opacity:0}
+
+/* ─────────────────────── Scene framework ─────────────────────── */
+
+/* Each scene is a tall scroll-track; inside it a sticky stage */
+.scene{
+  position:relative;
+  width:100%;
+}
+.stage{
+  position:sticky;
+  top:0;
+  height:100vh;
+  height:100svh;
+  width:100%;
+  overflow:hidden;
+}
+.stage__inner{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Reusable headline blocks */
+.kicker{
+  font-family:var(--font-utility);
+  font-size:.7rem;
+  letter-spacing:.36em;
+  text-transform:uppercase;
+  color:var(--gold-bright);
+  margin-bottom:1.4rem;
+}
+.headline{
+  font-family:var(--font-display);
+  font-weight:300;
+  line-height:1.1;
+  font-size:clamp(2rem,5vw,4rem);
+  color:var(--cream);
+  margin:0;
+  text-wrap:balance;
+}
+.headline em{
+  font-style:italic;
+  color:var(--gold-bright);
+  font-weight:300;
+}
+.lede{
+  font-family:var(--font-body);
+  font-size:clamp(1rem,1.4vw,1.18rem);
+  line-height:1.6;
+  color:rgba(242,233,216,.78);
+  max-width:38ch;
+  margin:1.6rem 0 0;
+  text-wrap:pretty;
+}
+
+/* ─────────────────────── Scene 0 — Title ─────────────────────── */
+.scene-title{height:120vh}
+.scene-title .stage__inner{
+  background:radial-gradient(ellipse at center top,#5a2236 0%,var(--maroon-deep) 55%,var(--maroon-deeper) 100%);
+  flex-direction:column;
+  text-align:center;
+  padding:0 1.5rem;
+}
+.title-eyebrow{
+  font-family:var(--font-utility);
+  font-size:.7rem;
+  letter-spacing:.5em;
+  text-transform:uppercase;
+  color:var(--gold-bright);
+  margin-bottom:2.5rem;
+  opacity:0;
+  animation:fadeUp 1.2s .6s ease-out forwards;
+}
+.title-numeral{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(9rem,28vw,22rem);
+  line-height:.85;
+  color:var(--gold);
+  margin:0;
+  letter-spacing:-.04em;
+  font-feature-settings:"onum";
+  opacity:0;
+  animation:numeralIn 2.4s .9s cubic-bezier(.22,1,.36,1) forwards;
+  text-shadow:0 0 80px rgba(200,166,99,.18);
+}
+.title-caption{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:clamp(1.1rem,2vw,1.5rem);
+  color:rgba(242,233,216,.86);
+  margin:1.6rem 0 0;
+  max-width:30ch;
+  font-weight:300;
+  opacity:0;
+  animation:fadeUp 1.2s 1.7s ease-out forwards;
+}
+.title-meta{
+  margin-top:3rem;
+  font-family:var(--font-utility);
+  font-size:.7rem;
+  letter-spacing:.32em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.45);
+  display:flex;
+  gap:1.8rem;
+  flex-wrap:wrap;
+  justify-content:center;
+  opacity:0;
+  animation:fadeUp 1.2s 2.2s ease-out forwards;
+}
+.title-meta span+span{
+  position:relative;
+  padding-left:1.8rem;
+}
+.title-meta span+span::before{
+  content:"";
+  position:absolute;
+  left:0;top:50%;
+  width:8px;height:1px;
+  background:var(--gold-faint);
+  transform:translateY(-50%);
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes numeralIn{
+  from{opacity:0;transform:translateY(40px) scale(.96);letter-spacing:.04em}
+  to{opacity:1;transform:translateY(0) scale(1);letter-spacing:-.04em}
+}
+
+/* Faint mist halo behind title */
+.title-mist{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 65%,rgba(200,166,99,.05) 0%,transparent 50%),
+    radial-gradient(circle at 50% 30%,rgba(200,166,99,.04) 0%,transparent 60%);
+  animation:driftMist 18s ease-in-out infinite alternate;
+}
+@keyframes driftMist{
+  from{transform:translate(-1%,0) scale(1)}
+  to{transform:translate(1%,-1%) scale(1.04)}
+}
+
+/* ─────────────────────── Scene 1 — Hero (chorten emerges) ─────────────────────── */
+.scene-hero{height:240vh}
+.scene-hero .stage__inner{
+  background:radial-gradient(ellipse at center 65%,#4a1a2e 0%,var(--maroon-deep) 60%,var(--maroon-deeper) 100%);
+  align-items:flex-end;
+  justify-content:center;
+}
+.hero-grid{
+  position:relative;
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hero-chorten-wrap{
+  position:absolute;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  height:88%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+.hero-chorten-wrap > svg,
+.hero-chorten-wrap img{
+  height:100%;
+  width:auto;
+  max-width:none;
+  filter:drop-shadow(0 0 40px rgba(0,0,0,.35));
+  /* Drift up + reveal driven by --p (0..1) via JS */
+  --p:0;
+  opacity:calc(.0 + var(--p) * 1.3);
+  transform:translateY(calc((1 - var(--p)) * 80px)) scale(calc(.96 + var(--p) * .04));
+  transition:opacity .15s linear,transform .15s linear;
+}
+
+/* Mist veil that thins as you scroll */
+.hero-mist{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  --p:0;
+  background:
+    linear-gradient(180deg,rgba(26,7,16,.0) 0%,rgba(26,7,16,.55) 75%,rgba(26,7,16,.85) 100%),
+    radial-gradient(ellipse at 50% 60%,rgba(74,26,46,0) 0%,rgba(74,26,46,.5) 70%);
+  opacity:calc(1 - var(--p) * .8);
+  transition:opacity .15s linear;
+}
+
+/* Floating embers */
+.embers{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.ember{
+  position:absolute;
+  width:2px;
+  height:2px;
+  border-radius:50%;
+  background:var(--gold-bright);
+  opacity:0;
+  filter:blur(.5px);
+  animation:emberRise linear infinite;
+  box-shadow:0 0 4px var(--gold);
+}
+@keyframes emberRise{
+  0%{transform:translateY(20px) translateX(0);opacity:0}
+  10%{opacity:.7}
+  90%{opacity:.5}
+  100%{transform:translateY(-100vh) translateX(var(--drift,10px));opacity:0}
+}
+
+/* Hero overlaid copy */
+.hero-copy{
+  position:absolute;
+  left:50%;
+  bottom:14%;
+  transform:translateX(-50%);
+  text-align:center;
+  z-index:3;
+  width:min(90%,42rem);
+  --p:0;
+  opacity:var(--p);
+  transition:opacity .15s linear;
+}
+.hero-copy .kicker{margin-bottom:1rem}
+.hero-copy h1{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(1.8rem,3.6vw,2.8rem);
+  color:var(--cream);
+  margin:0;
+  line-height:1.2;
+  text-wrap:balance;
+}
+
+/* ─────────────────────── Scene 2 — Quote / Royal initiative ─────────────────────── */
+.scene-quote{height:140vh}
+.scene-quote .stage__inner{
+  background:var(--maroon-deep);
+  flex-direction:column;
+  padding:0 1.5rem;
+  text-align:center;
+}
+.quote-block{
+  max-width:48rem;
+  margin:0 auto;
+}
+.quote-block .kicker{margin-bottom:2rem}
+.quote-block h2{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-style:italic;
+  font-size:clamp(1.6rem,3.4vw,2.6rem);
+  line-height:1.3;
+  color:var(--cream);
+  margin:0;
+  text-wrap:balance;
+}
+.quote-block h2 em{color:var(--gold-bright);font-style:italic}
+.quote-block .attribution{
+  margin-top:2.4rem;
+  font-family:var(--font-utility);
+  font-size:.7rem;
+  letter-spacing:.32em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.55);
+}
+.quote-block .attribution::before{
+  content:"";
+  display:block;
+  width:36px;
+  height:1px;
+  background:var(--gold);
+  margin:0 auto 1.2rem;
+}
+
+/* ─────────────────────── Scene 3 — One Becomes 108 ─────────────────────── */
+.scene-multiply{height:300vh}
+.scene-multiply .stage__inner{
+  background:radial-gradient(ellipse at 50% 50%,#3a1424 0%,var(--maroon-deeper) 80%);
+  flex-direction:column;
+  overflow:hidden;
+}
+.multiply-stage{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+/* The grid of 108 small chortens (12 × 9) */
+.chorten-field{
+  position:relative;
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  --p:0; /* 0 = single, 1 = procession line */
+}
+.chorten-grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:clamp(.4rem,.9vw,1rem);
+  width:min(94%,1100px);
+}
+.cg-cell{
+  aspect-ratio:1/2;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  opacity:0;
+  transform:translateY(20px) scale(.6);
+  transition:opacity .8s var(--d,0s) cubic-bezier(.22,1,.36,1),transform .8s var(--d,0s) cubic-bezier(.22,1,.36,1);
+}
+.cg-cell.lit{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.cg-cell.lit.center{
+  opacity:1;
+  transform:translateY(0) scale(1.1);
+}
+.cg-cell svg{width:60%;height:auto;display:block}
+
+.multiply-copy{
+  position:absolute;
+  bottom:8%;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+  width:min(90%,52rem);
+  z-index:3;
+  pointer-events:none;
+}
+.multiply-copy .num{
+  font-family:var(--font-display);
+  font-weight:300;
+  color:var(--gold-bright);
+  font-size:clamp(2.4rem,5vw,4rem);
+  line-height:1;
+  letter-spacing:-.02em;
+  margin:0 0 .8rem;
+  font-feature-settings:"onum";
+}
+.multiply-copy .lbl{
+  font-family:var(--font-utility);
+  font-size:.7rem;
+  letter-spacing:.36em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.55);
+}
+
+/* ─────────────────────── Scene 4 — Procession (horizontal pin) ─────────────────────── */
+.scene-procession{height:300vh}
+.scene-procession .stage__inner{
+  background:linear-gradient(180deg,#2a0f1a 0%,#1a0710 70%,#0d0408 100%);
+  align-items:flex-end;
+  justify-content:flex-start;
+  padding:0;
+}
+.procession-bg{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 90%,rgba(200,166,99,.08) 0%,transparent 70%),
+    radial-gradient(ellipse 100% 50% at 50% 10%,rgba(74,26,46,.5) 0%,transparent 60%);
+}
+.procession-mountains{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.55;
+}
+.procession-track{
+  position:relative;
+  width:100%;
+  height:65%;
+  display:flex;
+  align-items:flex-end;
+  /* will be transformed via JS to scroll horizontally */
+  --x:0;
+  transform:translateX(calc(var(--x) * -1px));
+  will-change:transform;
+}
+.procession-row{
+  display:flex;
+  align-items:flex-end;
+  gap:clamp(2.6rem,4vw,4.6rem);
+  padding:0 12vw;
+  height:100%;
+}
+.proc-chorten{
+  flex:0 0 auto;
+  height:62%;
+  width:auto;
+  filter:drop-shadow(0 -4px 18px rgba(200,166,99,.16));
+}
+.proc-chorten:nth-child(2n){height:60%}
+.proc-chorten:nth-child(3n){height:64%}
+
+.procession-ground{
+  position:absolute;
+  left:0;right:0;
+  bottom:0;
+  height:18%;
+  background:
+    linear-gradient(180deg,transparent 0%,rgba(0,0,0,.6) 100%),
+    radial-gradient(ellipse 60% 100% at 50% 100%,rgba(200,166,99,.05) 0%,transparent 60%);
+  border-top:1px solid rgba(200,166,99,.1);
+}
+
+.procession-label{
+  position:absolute;
+  top:11%;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+  z-index:3;
+  width:min(90%,40rem);
+}
+.procession-label .kicker{margin-bottom:1rem}
+.procession-label h2{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-style:italic;
+  font-size:clamp(1.7rem,3.4vw,2.6rem);
+  line-height:1.2;
+  color:var(--cream);
+  margin:0;
+  text-wrap:balance;
+}
+.procession-label .meta{
+  margin-top:1.4rem;
+  font-family:var(--font-utility);
+  font-size:.65rem;
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.5);
+}
+.procession-label .meta span+span{margin-left:1.6rem;position:relative;padding-left:1.6rem}
+.procession-label .meta span+span::before{content:"";position:absolute;left:0;top:50%;width:6px;height:1px;background:var(--gold);transform:translateY(-50%)}
+
+/* ─────────────────────── Scene 5 — Scale ─────────────────────── */
+.scene-scale{height:200vh}
+.scene-scale .stage__inner{
+  background:var(--cream-light);
+  color:var(--ink);
+  flex-direction:column;
+  padding:6rem 1.5rem 4rem;
+  align-items:center;
+  justify-content:center;
+}
+.scale-grid{
+  width:100%;
+  max-width:1100px;
+  display:grid;
+  grid-template-columns:1.05fr 1fr;
+  gap:4rem;
+  align-items:center;
+}
+.scale-art{
+  position:relative;
+  background:#fff;
+  border:1px solid rgba(74,26,44,.12);
+  padding:2rem 1rem 1rem;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.scale-art img{max-height:60vh;width:auto;max-width:100%}
+.scale-art .corner{
+  position:absolute;
+  font-family:var(--font-utility);
+  font-size:.6rem;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.scale-art .corner.tl{top:.9rem;left:1rem}
+.scale-art .corner.tr{top:.9rem;right:1rem;color:var(--maroon)}
+.scale-art .scale-cap{
+  display:flex;
+  width:100%;
+  justify-content:space-between;
+  margin-top:1rem;
+  padding-top:1rem;
+  border-top:1px solid rgba(74,26,44,.12);
+  font-family:var(--font-utility);
+  font-size:.6rem;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.scale-cap strong{font-weight:600;color:var(--ink);display:block;margin-bottom:.2rem}
+.scale-cap span:last-child strong{color:var(--maroon)}
+.scale-copy .kicker{color:var(--maroon)}
+.scale-copy h2{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(1.8rem,3.4vw,2.6rem);
+  line-height:1.15;
+  color:var(--maroon);
+  margin:0 0 1.4rem;
+  text-wrap:balance;
+}
+.scale-copy h2 em{font-style:italic;color:var(--gold)}
+.scale-copy p{
+  font-family:var(--font-body);
+  font-size:1.05rem;
+  line-height:1.65;
+  color:var(--ink);
+  margin:0 0 1rem;
+  max-width:36ch;
+  text-wrap:pretty;
+}
+.scale-copy .num{
+  font-family:var(--font-display);
+  font-size:clamp(3rem,5vw,4.2rem);
+  line-height:1;
+  color:var(--maroon);
+  font-feature-settings:"onum";
+  margin:0 0 1rem;
+}
+
+/* ─────────────────────── Scene 6 — Why 108 ─────────────────────── */
+.scene-why{height:160vh}
+.scene-why .stage__inner{
+  background:var(--maroon-deep);
+  flex-direction:column;
+  padding:0 1.5rem;
+  text-align:center;
+}
+.why-block{max-width:46rem;margin:0 auto}
+.why-block .num{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(8rem,18vw,16rem);
+  line-height:.85;
+  color:var(--gold);
+  margin:0 0 1.4rem;
+  letter-spacing:-.03em;
+  font-feature-settings:"onum";
+  text-shadow:0 0 60px rgba(200,166,99,.16);
+}
+.why-block h2{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(1.6rem,3vw,2.3rem);
+  color:var(--cream);
+  margin:0;
+  font-style:italic;
+  text-wrap:balance;
+}
+.why-block p{
+  font-family:var(--font-body);
+  font-size:1.05rem;
+  line-height:1.7;
+  color:rgba(242,233,216,.78);
+  max-width:38ch;
+  margin:1.6rem auto 0;
+  text-wrap:pretty;
+}
+
+/* ─────────────────────── Scene 7 — Day & workforce ─────────────────────── */
+.scene-day{height:160vh}
+.scene-day .stage__inner{
+  background:linear-gradient(180deg,var(--maroon-deep) 0%,var(--maroon-deeper) 100%);
+  flex-direction:column;
+  padding:0 1.5rem;
+  text-align:center;
+}
+.day-block{max-width:54rem;margin:0 auto;width:100%}
+.day-stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:0;
+  margin-top:3rem;
+  border-top:1px solid var(--gold-faint);
+  border-bottom:1px solid var(--gold-faint);
+}
+.day-stat{
+  padding:1.8rem 1rem;
+  border-right:1px solid var(--gold-faint);
+}
+.day-stat:last-child{border-right:0}
+.day-stat .v{
+  font-family:var(--font-display);
+  font-size:clamp(1.8rem,3.5vw,2.6rem);
+  color:var(--gold-bright);
+  line-height:1;
+  margin-bottom:.6rem;
+  font-feature-settings:"onum";
+}
+.day-stat .l{
+  font-family:var(--font-utility);
+  font-size:.62rem;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.55);
+}
+.day-block .headline{font-size:clamp(1.8rem,3.6vw,2.8rem)}
+@media (max-width:640px){
+  .day-stats{grid-template-columns:1fr;}
+  .day-stat{border-right:0;border-bottom:1px solid var(--gold-faint)}
+  .day-stat:last-child{border-bottom:0}
+}
+
+/* ─────────────────────── Scene 8 — Final CTA ─────────────────────── */
+.scene-cta{height:140vh}
+.scene-cta .stage__inner{
+  background:
+    radial-gradient(ellipse at 50% 110%,rgba(200,166,99,.1) 0%,transparent 60%),
+    var(--maroon-deeper);
+  flex-direction:column;
+  padding:0 1.5rem;
+  text-align:center;
+}
+.cta-block{max-width:42rem;margin:0 auto}
+.cta-block .small-num{
+  font-family:var(--font-display);
+  font-size:clamp(3rem,7vw,5rem);
+  color:var(--gold-bright);
+  line-height:1;
+  margin:0 0 1.4rem;
+  font-feature-settings:"onum";
+}
+.cta-block h2{
+  font-family:var(--font-display);
+  font-weight:300;
+  font-size:clamp(2rem,4.2vw,3.2rem);
+  line-height:1.15;
+  color:var(--cream);
+  margin:0 0 1.6rem;
+  text-wrap:balance;
+}
+.cta-block h2 em{color:var(--gold-bright);font-style:italic}
+.cta-block p{
+  font-family:var(--font-body);
+  font-size:1.05rem;
+  line-height:1.65;
+  color:rgba(242,233,216,.78);
+  max-width:36ch;
+  margin:0 auto 2.4rem;
+  text-wrap:pretty;
+}
+.cta-row{
+  display:flex;
+  gap:1rem;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+.btn{
+  display:inline-block;
+  font-family:var(--font-utility);
+  font-size:.72rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  text-decoration:none;
+  padding:1rem 1.6rem;
+  border-radius:999px;
+  transition:transform .25s,background .25s,color .25s,border-color .25s;
+}
+.btn.primary{
+  background:var(--gold);
+  color:var(--maroon-deep);
+}
+.btn.primary:hover{background:var(--gold-bright);transform:translateY(-1px)}
+.btn.ghost{
+  border:1px solid var(--gold-faint);
+  color:var(--cream);
+}
+.btn.ghost:hover{border-color:var(--gold-bright);color:var(--gold-bright)}
+
+.cta-meta{
+  margin-top:3rem;
+  font-family:var(--font-utility);
+  font-size:.62rem;
+  letter-spacing:.32em;
+  text-transform:uppercase;
+  color:rgba(242,233,216,.4);
+}
+.cta-meta a{color:var(--gold);text-decoration:none}
+.cta-meta a:hover{color:var(--gold-bright)}
+
+/* ─────────────────────── Footer ─────────────────────── */
+.colophon{
+  background:#0a0307;
+  color:rgba(242,233,216,.5);
+  padding:3rem 1.5rem 2rem;
+  text-align:center;
+  font-family:var(--font-utility);
+  font-size:.65rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+}
+.colophon a{color:var(--gold);text-decoration:none}
+.colophon .crest{
+  font-family:var(--font-display);
+  font-size:1.6rem;
+  color:var(--gold);
+  letter-spacing:.04em;
+  margin-bottom:1rem;
+  text-transform:none;
+  font-feature-settings:"onum";
+  font-style:italic;
+}
+.colophon .row{margin:.6rem 0}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001s !important;
+    transition-duration:.001s !important;
+  }
+  .scene{height:auto !important}
+  .stage{position:relative;height:auto;min-height:80vh;padding:6rem 0}
+  .hero-chorten-wrap img{opacity:1 !important;transform:none !important}
+  .hero-mist{opacity:.2 !important}
+  .hero-copy{opacity:1 !important}
+  .cg-cell{opacity:1 !important;transform:none !important}
+  .procession-track{transform:none !important;overflow-x:auto}
+  .scroll-hint{display:none}
+}
+
+/* Mobile tweaks */
+@media (max-width:760px){
+  .scale-grid{grid-template-columns:1fr;gap:2rem}
+  .scale-art img{max-height:46vh}
+  .status{padding:.8rem 1rem;font-size:.55rem}
+  .caption-bar{left:1rem;bottom:1.2rem;font-size:.55rem}
+  .hero-copy{bottom:8%}
+  .scene-multiply{height:240vh}
+  .chorten-grid{grid-template-columns:repeat(9,1fr);gap:.4rem}
+  .chorten-grid .cg-cell:nth-child(n+109){display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Top status bar -->
+<div class="status" role="banner">
+  <div><span class="brand">Project 108</span> &nbsp;·&nbsp; Cinematic Preview</div>
+  <a href="#cta" class="skip">Skip to invitation</a>
+</div>
+
+<!-- Caption bar -->
+<div class="caption-bar" aria-hidden="true">
+  <span class="num" id="capNum">01</span><span class="lbl" id="capLbl">Project 108</span>
+</div>
+
+<!-- Scroll hint -->
+<div class="scroll-hint" aria-hidden="true">Scroll to begin</div>
+
+<!-- ─────────────────────── Scene 0 — Title ─────────────────────── -->
+<section class="scene scene-title" data-scene="01" data-label="Project 108">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="title-mist"></div>
+      <div class="title-eyebrow">A Royal Initiative · Bhutan</div>
+      <h1 class="title-numeral">108</h1>
+      <p class="title-caption">108 Jangchub Chortens,<br/>completed together in a single day.</p>
+      <div class="title-meta">
+        <span>1 November 2026</span>
+        <span>Mau Chhu Valley</span>
+        <span>Gelephu Mindfulness City</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 1 — Hero (chorten emerges) ─────────────────────── -->
+<section class="scene scene-hero" data-scene="02" data-label="A Sacred Form">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="hero-grid">
+        <div class="hero-mist"></div>
+        <div class="embers" id="embers"></div>
+        <div class="hero-chorten-wrap">
+          <svg viewBox="0 0 320 720" xmlns="http://www.w3.org/2000/svg" aria-label="A Jangchub Chorten" role="img">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#E2C788"/>
+                <stop offset="1" stop-color="#A87E3F"/>
+              </linearGradient>
+              <linearGradient id="creamGrad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#F2E9D8"/>
+                <stop offset="1" stop-color="#D9C39A"/>
+              </linearGradient>
+            </defs>
+            <g fill="url(#creamGrad)" stroke="#C8A663" stroke-width="0.6">
+              <!-- Crowning jewel + sun/moon -->
+              <circle cx="160" cy="22" r="8" fill="url(#goldGrad)"/>
+              <path d="M152 38 Q160 28 168 38 Z" fill="url(#goldGrad)"/>
+              <!-- Spire (13 rings, tapering) -->
+              <g>
+                <rect x="155" y="44"  width="10" height="3"/>
+                <rect x="153" y="50"  width="14" height="3"/>
+                <rect x="151" y="56"  width="18" height="3"/>
+                <rect x="149" y="62"  width="22" height="3"/>
+                <rect x="147" y="68"  width="26" height="3"/>
+                <rect x="145" y="74"  width="30" height="3"/>
+                <rect x="143" y="80"  width="34" height="3"/>
+                <rect x="141" y="86"  width="38" height="3"/>
+                <rect x="139" y="92"  width="42" height="3"/>
+                <rect x="137" y="98"  width="46" height="3"/>
+                <rect x="135" y="104" width="50" height="3"/>
+                <rect x="133" y="110" width="54" height="3"/>
+                <rect x="131" y="116" width="58" height="3"/>
+              </g>
+              <!-- Lotus / parasol base under spire -->
+              <path d="M118 124 Q160 112 202 124 L196 132 L124 132 Z"/>
+              <!-- Harmika (square base above dome) -->
+              <rect x="128" y="134" width="64" height="20"/>
+              <rect x="124" y="154" width="72" height="6"/>
+              <!-- Bell / dome (anda) -->
+              <path d="M104 162 Q160 134 216 162 L216 222 Q160 232 104 222 Z"/>
+              <!-- Throne / banded base above tiers -->
+              <rect x="100" y="226" width="120" height="12"/>
+              <rect x="96"  y="240" width="128" height="8"/>
+              <!-- Four step tiers -->
+              <rect x="84"  y="252" width="152" height="22"/>
+              <rect x="72"  y="278" width="176" height="28"/>
+              <rect x="58"  y="310" width="204" height="34"/>
+              <rect x="44"  y="348" width="232" height="40"/>
+              <!-- Plinth -->
+              <rect x="30"  y="392" width="260" height="46"/>
+              <rect x="20"  y="442" width="280" height="36"/>
+              <!-- Stylobate / ground band -->
+              <rect x="10"  y="482" width="300" height="22"/>
+              <rect x="0"   y="508" width="320" height="14"/>
+            </g>
+            <!-- Construction lines: golden geometric arcs and circles -->
+            <g fill="none" stroke="#C8A663" stroke-width="0.7" opacity="0.55">
+              <!-- vertical axis -->
+              <line x1="160" y1="0" x2="160" y2="720"/>
+              <!-- circle around dome -->
+              <circle cx="160" cy="190" r="62"/>
+              <circle cx="160" cy="190" r="46"/>
+              <!-- triangulation lines from base -->
+              <line x1="20" y1="478" x2="160" y2="40"/>
+              <line x1="300" y1="478" x2="160" y2="40"/>
+              <!-- horizontal datum lines -->
+              <line x1="10" y1="226" x2="310" y2="226" stroke-dasharray="2 4"/>
+              <line x1="10" y1="392" x2="310" y2="392" stroke-dasharray="2 4"/>
+              <line x1="10" y1="478" x2="310" y2="478" stroke-dasharray="2 4"/>
+              <!-- 108 numerals as faint construction marks -->
+              <text x="40" y="230" font-family="Cormorant Garamond, serif" font-size="14" fill="#C8A663" opacity="0.5" font-style="italic">15 m</text>
+              <text x="270" y="230" font-family="Cormorant Garamond, serif" font-size="14" fill="#C8A663" opacity="0.5" font-style="italic" text-anchor="end">15,000 mm</text>
+            </g>
+            <!-- Golden filigree on dome -->
+            <g fill="none" stroke="#C8A663" stroke-width="0.5" opacity="0.4">
+              <path d="M120 200 Q160 160 200 200"/>
+              <path d="M128 210 Q160 180 192 210"/>
+            </g>
+          </svg>
+        </div>
+        <div class="hero-copy">
+          <div class="kicker">The Form</div>
+          <h1>A <em>Jangchub Chorten</em>—the Stupa of Enlightenment.<br/>Fifteen metres tall. One of the most meritorious acts in the Buddhist tradition.</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 2 — Quote ─────────────────────── -->
+<section class="scene scene-quote" data-scene="03" data-label="The Gesture">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="quote-block">
+        <div class="kicker">A Royal Initiative</div>
+        <h2>In a world troubled by conflict,<br/>Bhutan offers a <em>sacred gesture of peace</em>.</h2>
+        <div class="attribution">Project 108 · Gelephu Mindfulness City Authority</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 3 — One becomes 108 ─────────────────────── -->
+<section class="scene scene-multiply" data-scene="04" data-label="One Becomes 108">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="multiply-stage">
+        <div class="chorten-field" id="chortenField">
+          <div class="chorten-grid" id="chortenGrid"><!-- 108 cells injected by JS --></div>
+        </div>
+      </div>
+      <div class="multiply-copy">
+        <div class="num" id="multiCount">1</div>
+        <div class="lbl" id="multiLbl">One sacred form</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 4 — Procession (horizontal) ─────────────────────── -->
+<section class="scene scene-procession" data-scene="05" data-label="A Line of Prayer">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="procession-bg"></div>
+
+      <!-- Soft mountain silhouettes -->
+      <svg class="procession-mountains" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,420 L120,330 L240,380 L360,290 L480,360 L600,260 L720,340 L840,280 L960,360 L1080,300 L1200,370 L1320,310 L1440,360 L1600,340 L1600,600 L0,600 Z" fill="rgba(74,26,46,.6)"/>
+        <path d="M0,470 L160,400 L320,440 L480,380 L640,430 L800,360 L960,420 L1120,370 L1280,430 L1440,400 L1600,420 L1600,600 L0,600 Z" fill="rgba(42,15,26,.85)"/>
+      </svg>
+
+      <div class="procession-track" id="procTrack">
+        <div class="procession-row" id="procRow"><!-- chortens injected --></div>
+      </div>
+
+      <div class="procession-ground"></div>
+
+      <div class="procession-label">
+        <div class="kicker">The Formation</div>
+        <h2>A line of prayer<br/>across the land.</h2>
+        <div class="meta">
+          <span>108 Chortens</span>
+          <span>108 m apart, centre to centre</span>
+          <span>Along the Mau Chhu</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 5 — Scale ─────────────────────── -->
+<section class="scene scene-scale" data-scene="06" data-label="Fifteen Metres">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="scale-grid">
+        <figure class="scale-art">
+          <span class="corner tl">Comparative Scale</span>
+          <span class="corner tr">15 m</span>
+          <img src="assets/scale_figures.svg" alt="A human, a three-storey Bhutanese building, and a Jangchub Chorten compared at scale.">
+          <figcaption class="scale-cap">
+            <span><strong>Human</strong>1.75 m</span>
+            <span><strong>3-storey Building</strong>~10 m</span>
+            <span><strong>Jangchub Chorten</strong>15 m</span>
+          </figcaption>
+        </figure>
+        <div class="scale-copy">
+          <div class="kicker">Scale</div>
+          <div class="num">15 m</div>
+          <h2>Each chorten stands <em>50% taller</em> than a three-storey building.</h2>
+          <p>And over eight times the height of a person. Multiplied by 108, the line stretches across more than twelve kilometres along the Mau Chhu.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 6 — Why 108 ─────────────────────── -->
+<section class="scene scene-why" data-scene="07" data-label="Why 108">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="why-block">
+        <div class="kicker">The Number</div>
+        <div class="num">108</div>
+        <h2>A sacred number<br/>across the Buddhist world.</h2>
+        <p>108 prayer beads on a mala. 108 kleshas of the human mind. 108 mantras to complete a recitation. The number is at once meditative, mathematical, and devotional — the natural shape of this offering.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 7 — One day ─────────────────────── -->
+<section class="scene scene-day" data-scene="08" data-label="Zhābto · One Day">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="day-block">
+        <div class="kicker">Why a Single Day</div>
+        <h1 class="headline"><em>Zhābto.</em><br/>One coordinated day.</h1>
+        <p class="lede" style="margin:1.6rem auto 0;text-align:center;">All 108 external structures, 15 metres tall, raised together on the morning of 1 November 2026 — a workforce comparable to history's greatest builds, completing in one day what such projects have taken decades to achieve.</p>
+        <div class="day-stats">
+          <div class="day-stat"><div class="v">40,000</div><div class="l">Volunteers</div></div>
+          <div class="day-stat"><div class="v">12 km</div><div class="l">Along the Mau Chhu</div></div>
+          <div class="day-stat"><div class="v">1 day</div><div class="l">1 November 2026</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────── Scene 8 — CTA ─────────────────────── -->
+<section class="scene scene-cta" data-scene="09" data-label="An Invitation" id="cta">
+  <div class="stage">
+    <div class="stage__inner">
+      <div class="cta-block">
+        <div class="small-num">108</div>
+        <h2>An <em>invitation</em><br/>to take part.</h2>
+        <p>Each of the 108 chortens may be offered by an individual, a family, a community, or an institution. For the final day, 40,000 volunteers will join in <em>zhābto</em> — sacred communal work. The world is welcome.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="../prototype/index.html#participate">Become a Patron</a>
+          <a class="btn ghost" href="../prototype/index.html#participate">Join the Build</a>
+        </div>
+        <div class="cta-meta">
+          <a href="mailto:108@gmc.bt">108@gmc.bt</a> &nbsp;·&nbsp; +975 77117708
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="colophon">
+  <div class="crest">108</div>
+  <div class="row">© 2026 Gelephu Mindfulness City Authority</div>
+  <div class="row">A Royal Initiative · Bhutan · 1 November 2026</div>
+  <div class="row"><a href="../prototype/index.html">View the full website →</a></div>
+</footer>
+
+<!-- Progress rail -->
+<div class="rail"><div class="rail__fill" id="railFill"></div></div>
+
+<script>
+(function(){
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+
+  // ── Embers ────────────────────────────────────────────
+  if(!reduced){
+    const ember = $('#embers');
+    if(ember){
+      const N = 22;
+      for(let i=0;i<N;i++){
+        const e=document.createElement('span');
+        e.className='ember';
+        e.style.left=(Math.random()*100)+'%';
+        e.style.bottom=(-10 + Math.random()*30)+'%';
+        e.style.animationDuration=(8 + Math.random()*10)+'s';
+        e.style.animationDelay=(-Math.random()*10)+'s';
+        e.style.setProperty('--drift',(Math.random()*40-20)+'px');
+        e.style.opacity=(.3 + Math.random()*.5);
+        e.style.transform='scale('+(.5 + Math.random()*1.2)+')';
+        ember.appendChild(e);
+      }
+    }
+  }
+
+  // ── Build the 108 chorten grid (12×9 = 108) ───────────
+  const grid = $('#chortenGrid');
+  // Tiny chorten SVG: simplified silhouette derived from the hero's chorten shape
+  const chortenSVG = `
+    <svg viewBox="0 0 60 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g fill="#C8A663">
+        <!-- spire -->
+        <path d="M30 0 L31 18 L29 18 Z"/>
+        <!-- rings on spire -->
+        <rect x="27" y="18" width="6" height="2"/>
+        <rect x="26" y="22" width="8" height="2"/>
+        <rect x="25" y="26" width="10" height="2"/>
+        <!-- bell/dome -->
+        <path d="M20 32 Q30 24 40 32 L40 50 Q30 52 20 50 Z"/>
+        <!-- harmika -->
+        <rect x="18" y="50" width="24" height="6"/>
+        <!-- tiers / steps -->
+        <rect x="14" y="58" width="32" height="6"/>
+        <rect x="10" y="66" width="40" height="8"/>
+        <rect x="8"  y="76" width="44" height="10"/>
+        <rect x="6"  y="88" width="48" height="12"/>
+        <!-- base plinth -->
+        <rect x="3"  y="102" width="54" height="14"/>
+        <rect x="0"  y="118" width="60" height="10"/>
+      </g>
+    </svg>`;
+  if(grid){
+    const total = 108;
+    for(let i=0;i<total;i++){
+      const cell = document.createElement('div');
+      cell.className = 'cg-cell';
+      // distance from center for stagger ordering
+      const col = i % 12;
+      const row = Math.floor(i/12);
+      const dx = col - 5.5;
+      const dy = row - 4;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      cell.dataset.dist = dist.toFixed(2);
+      cell.dataset.idx = i;
+      // first to light: center cell (closest to (5.5, 4))
+      if(Math.abs(dx)<1 && Math.abs(dy)<1) cell.classList.add('center');
+      cell.innerHTML = chortenSVG;
+      grid.appendChild(cell);
+    }
+  }
+
+  // ── Build the procession row (108 chortens horizontally) ──
+  const procRow = $('#procRow');
+  if(procRow){
+    for(let i=0;i<108;i++){
+      const div = document.createElement('div');
+      div.className = 'proc-chorten';
+      div.style.height = (54 + ((i*7)%14))+'%';
+      div.innerHTML = chortenSVG;
+      // size the inner svg
+      const svg = div.querySelector('svg');
+      svg.style.height='100%';
+      svg.style.width='auto';
+      svg.style.display='block';
+      procRow.appendChild(div);
+    }
+  }
+
+  // ── Scroll-driven scene values ────────────────────────
+  const sceneHero = $('.scene-hero');
+  const heroImg = document.querySelector('.hero-chorten-wrap svg, .hero-chorten-wrap img');
+  const heroMist = document.querySelector('.hero-mist');
+  const heroCopy = document.querySelector('.hero-copy');
+
+  const sceneMultiply = $('.scene-multiply');
+  const multiCount = $('#multiCount');
+  const multiLbl = $('#multiLbl');
+  const cells = $$('.cg-cell');
+  // sort cells by distance from center for radial reveal
+  cells.sort((a,b)=>parseFloat(a.dataset.dist)-parseFloat(b.dataset.dist));
+
+  const sceneProc = $('.scene-procession');
+  const procTrack = $('#procTrack');
+
+  const railFill = $('#railFill');
+  const capNum = $('#capNum');
+  const capLbl = $('#capLbl');
+
+  function progress(el){
+    if(!el) return 0;
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const total = r.height - vh;
+    const scrolled = -r.top;
+    if(total<=0) return 0;
+    return Math.max(0, Math.min(1, scrolled/total));
+  }
+
+  function tick(){
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const sy = window.scrollY;
+    railFill.style.width = ((sy/docH)*100).toFixed(2)+'%';
+
+    // ── Hero scene
+    if(sceneHero){
+      const p = progress(sceneHero);
+      // chorten reveal phase: 0 - 0.55
+      const reveal = Math.max(0, Math.min(1, (p - 0.05) / 0.5));
+      // copy phase: 0.45 - 0.9
+      const copyP = Math.max(0, Math.min(1, (p - 0.45) / 0.4));
+      heroImg.style.setProperty('--p', reveal.toFixed(3));
+      heroMist.style.setProperty('--p', reveal.toFixed(3));
+      heroCopy.style.setProperty('--p', copyP.toFixed(3));
+    }
+
+    // ── Multiply scene
+    if(sceneMultiply){
+      const p = progress(sceneMultiply);
+      // first 70% of scroll: reveal cells one by one (radial)
+      const total = cells.length;
+      const phase = Math.max(0, Math.min(1, p / 0.75));
+      const lit = Math.floor(phase * total);
+      let count = 0;
+      for(let i=0;i<total;i++){
+        if(i < lit){
+          if(!cells[i].classList.contains('lit')) cells[i].classList.add('lit');
+          count++;
+        } else {
+          if(cells[i].classList.contains('lit') && i > 0) cells[i].classList.remove('lit');
+        }
+      }
+      // ensure center cell lit at p>0
+      if(p > 0 && !cells[0].classList.contains('lit')) cells[0].classList.add('lit');
+      const displayCount = Math.max(1, count);
+      multiCount.textContent = displayCount;
+      if(displayCount === 1) multiLbl.textContent = 'One sacred form';
+      else if(displayCount < 36) multiLbl.textContent = 'Multiplied';
+      else if(displayCount < 90) multiLbl.textContent = 'Becoming many';
+      else if(displayCount < 108) multiLbl.textContent = 'Almost complete';
+      else multiLbl.textContent = '108 Jangchub Chortens';
+    }
+
+    // ── Procession scene (horizontal pin)
+    if(sceneProc && procTrack){
+      const p = progress(sceneProc);
+      const trackW = procTrack.scrollWidth;
+      const viewW = window.innerWidth;
+      const maxX = Math.max(0, trackW - viewW);
+      // start panning after entry, finish before exit
+      const panP = Math.max(0, Math.min(1, (p - 0.1) / 0.8));
+      procTrack.style.setProperty('--x', (panP * maxX).toFixed(0));
+    }
+  }
+
+  // ── Active scene tracking for caption + scrolled flag
+  const sceneEls = $$('.scene[data-scene]');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && e.intersectionRatio > 0.4){
+        const num = e.target.dataset.scene;
+        const lbl = e.target.dataset.label;
+        capNum.textContent = num;
+        capLbl.textContent = lbl;
+      }
+    });
+  }, { threshold:[0.4, 0.6] });
+  sceneEls.forEach(s=>io.observe(s));
+
+  // mark scrolled
+  const onScroll = ()=>{
+    if(window.scrollY > 60) document.body.classList.add('scrolled');
+    else document.body.classList.remove('scrolled');
+    if(!ticking){
+      requestAnimationFrame(()=>{ tick(); ticking=false; });
+      ticking=true;
+    }
+  };
+  let ticking=false;
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', tick);
+  tick();
+
+  // Console marker
+  console.log('[Project 108] Cinematic preview loaded · '+sceneEls.length+' scenes · '+cells.length+' chortens');
+})();
+</script>
+</body>
+</html>
